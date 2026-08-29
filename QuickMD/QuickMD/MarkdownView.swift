@@ -74,16 +74,16 @@ struct MarkdownView: View {
     /// families are baked into the AttributedStrings at parse time.
     @AppStorage(DocumentFonts.bodyDefaultsKey) private var bodyFontFamily: String = ""
     @AppStorage(DocumentFonts.codeDefaultsKey) private var codeFontFamily: String = ""
-    /// ⌘+ / ⌘- / ⌘0 zoom. Deliberately @State, not @AppStorage: zoom belongs to
-    /// this window only and every document starts back at 100%.
-    /// This is the *requested* scale — it drives the re-parse.
-    @State private var fontScale: Double = 1.0
+    @AppStorage(DocumentLaunchPreferences.openInFullScreenKey) private var openInFullScreen: Bool = false
+    /// ⌘+ / ⌘- / ⌘0 zoom. Adjustments remain local to this window after it
+    /// starts at the default selected in Settings.
+    @State private var fontScale: Double
     /// The scale `cachedBlocks` was actually parsed with. Views render from
     /// this, never from `fontScale`, so headings (rendered synchronously in
     /// body) can't resize a frame ahead of body text (which waits for the
     /// background parse). Updated in the same transaction as `cachedBlocks`,
     /// so the whole document changes size in one step.
-    @State private var renderedFontScale: Double = 1.0
+    @State private var renderedFontScale: Double
     /// ⌘⇧R — distraction-free reading: both sidebars, the top-right chrome pills
     /// and the Support/Tip Jar button step out of the way, and the text column
     /// stops at `Metrics.readingMaxContentWidth` and centres itself.
@@ -113,9 +113,12 @@ struct MarkdownView: View {
     }
 
     init(document: MarkdownDocument, documentURL: URL?) {
+        let preferences = DocumentLaunchPreferences.fromUserDefaults()
         self.document = document
         self.documentURL = documentURL
         _currentText = State(initialValue: document.text)
+        _fontScale = State(initialValue: preferences.defaultZoom)
+        _renderedFontScale = State(initialValue: preferences.defaultZoom)
     }
 
     /// Content insets, inter-block spacing and the per-kind `.padding(.vertical:)`
@@ -363,7 +366,7 @@ struct MarkdownView: View {
     private var configuredDocumentStack: some View {
         documentStack
         .background(theme.backgroundColor)
-        .background(WindowConfigurator { window in
+        .background(WindowConfigurator(openInFullScreen: openInFullScreen) { window in
             // Make every QuickMD document window prefer to join existing windows
             // as tabs (rather than as standalone windows), regardless of the
             // system-wide "Prefer tabs" preference. All windows share one

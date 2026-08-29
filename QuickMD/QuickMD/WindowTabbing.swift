@@ -1,6 +1,37 @@
 import SwiftUI
 import AppKit
 
+// MARK: - Document Launch Preferences
+
+/// Presentation applied when a document window is first created.
+struct DocumentLaunchPreferences: Equatable {
+    static let defaultZoomKey = "defaultDocumentZoom"
+    static let openInFullScreenKey = "openDocumentsInFullScreen"
+
+    let defaultZoom: Double
+    let openInFullScreen: Bool
+
+    init(defaultZoom: Double = 1.0, openInFullScreen: Bool = false) {
+        self.defaultZoom = Self.normalizedZoom(defaultZoom)
+        self.openInFullScreen = openInFullScreen
+    }
+
+    static func fromUserDefaults(_ defaults: UserDefaults = .standard) -> DocumentLaunchPreferences {
+        let storedZoom = defaults.object(forKey: defaultZoomKey) == nil
+            ? 1.0
+            : defaults.double(forKey: defaultZoomKey)
+        return DocumentLaunchPreferences(
+            defaultZoom: storedZoom,
+            openInFullScreen: defaults.bool(forKey: openInFullScreenKey)
+        )
+    }
+
+    private static func normalizedZoom(_ zoom: Double) -> Double {
+        guard zoom.isFinite else { return 1.0 }
+        return MarkdownZoom.steps.min(by: { abs($0 - zoom) < abs($1 - zoom) }) ?? 1.0
+    }
+}
+
 // MARK: - Window Configurator
 
 /// Bridges into AppKit to configure the host NSWindow once it's available.
@@ -12,6 +43,7 @@ import AppKit
 /// "Prefer tabs" pref) because we want consistent tab UX regardless of user
 /// settings. `addTabbedWindow` is the explicit override.
 struct WindowConfigurator: NSViewRepresentable {
+    let openInFullScreen: Bool
     let configure: (NSWindow) -> Void
 
     func makeNSView(context: Context) -> NSView {
@@ -20,17 +52,12 @@ struct WindowConfigurator: NSViewRepresentable {
             configure(window)
             let merged = mergeIntoExistingTabIfPossible(window: window)
             if !merged {
-                // Standalone window (first of the session, or all others closed):
-                // give it the last size the user chose instead of the hardcoded
-                // default. Tabs skip this — they adopt the host window's frame.
                 WindowSizeMemory.apply(to: window)
-                // SwiftUI applies the scene's defaultSize to the window AFTER
-                // this callback (same runloop turn), clobbering the resize
-                // above — verified empirically on macOS 15. Re-apply once
-                // scene setup has finished; apply() is a no-op when the size
-                // already matches, so this never causes a visible double-jump.
                 DispatchQueue.main.async {
                     WindowSizeMemory.apply(to: window)
+                    if openInFullScreen, !window.styleMask.contains(.fullScreen) {
+                        window.toggleFullScreen(nil)
+                    }
                 }
             }
             WindowSizeMemory.track(window)
@@ -122,7 +149,8 @@ enum WindowSizeMemory {
         let resizeToken = center.addObserver(
             forName: NSWindow.didEndLiveResizeNotification, object: window, queue: .main
         ) { note in
-            guard let w = note.object as? NSWindow else { return }
+            guard let w = note.object as? NSWindow,
+                  !w.styleMask.contains(.fullScreen) else { return }
             persist(w.frame.size)
         }
         final class TokenBox { var token: NSObjectProtocol? }
@@ -130,7 +158,8 @@ enum WindowSizeMemory {
         closeBox.token = center.addObserver(
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { note in
-            if let w = note.object as? NSWindow {
+            if let w = note.object as? NSWindow,
+               !w.styleMask.contains(.fullScreen) {
                 persist(w.frame.size)
             }
             center.removeObserver(resizeToken)

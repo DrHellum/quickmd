@@ -57,13 +57,12 @@ extension AttributedString {
 
 // MARK: - Zoom (⌘+ / ⌘- / ⌘0)
 
-/// One step of the text-size ladder. Deliberately NOT a theme property and NOT
-/// persisted: zoom belongs to the window you're reading in, so every document
-/// opens at 100% and adjusting one tab leaves the others alone.
+/// One step of the text-size ladder. Each document starts at the configured
+/// default, while subsequent adjustments remain local to that window.
 enum MarkdownZoom {
     case bigger, smaller, actualSize
 
-    static let steps: [Double] = [0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
+    static let steps: [Double] = [0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 
     /// Applies this step to `current`, clamped at both ends of the ladder.
     func applied(to current: Double) -> Double {
