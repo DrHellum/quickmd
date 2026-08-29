@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Settings → General can set the default document zoom and open standalone document windows in full screen. Per-window zoom adjustments remain independent.
+
 ### Removed
 - The 1.8.0 layout fallback (`defaults write pl.falami.studio.QuickMD QMDLegacyBlockLayout -bool YES`) kept for one release after the 1.9.0 native layout. The virtualized list is now the only document host; the key is ignored.
 

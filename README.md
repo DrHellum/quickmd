@@ -54,6 +54,7 @@ Perfect for developers, writers, students, and anyone who works with Markdown da
 
 ### Navigation & Search
 - Zoom the whole document (`⌘+` / `⌘-` / `⌘0`) — per window, everything scales
+- Choose the default zoom level and whether document windows open in full screen from Settings → General
 - Find in document (`⌘F`) with match count and per-word navigation
 - Word-level highlighting across all block types (text, code, tables, blockquotes)
 - Table of Contents sidebar (`⌘⇧T`) — auto-generated from headings
@@ -170,7 +171,7 @@ Now all your Markdown files will open instantly with QuickMD!
 | `⌃⇥` / `⌃⇧⇥` | Switch between tabs |
 | `⌘⇧E` | Export to PDF |
 | `⌘P` | Print |
-| `⌘,` | Settings (themes, fonts, external editor) |
+| `⌘,` | Settings (launch behavior, themes, fonts, external editor) |
 | `⌘+` / `⌘-` / `⌘0` | Zoom in / out / actual size |
 
 ## Tech Stack
@@ -215,7 +216,7 @@ QuickMD/
 │   ├── BlockHeightMeasurer.swift   # Off-main exact block heights (TextKit) + BlockLayout metrics
 │   ├── FileWatchManager.swift      # Auto-reload file watcher (DispatchSource)
 │   ├── ExternalEditorManager.swift # ⌘E editor detection + launch
-│   ├── WindowTabbing.swift         # Native macOS tab merging + window size memory
+│   ├── WindowTabbing.swift         # Native tab merging, launch preferences + window size memory
 │   ├── MermaidPDFRenderer.swift    # Mermaid → image rendering for PDF export
 │   ├── CustomThemeStore.swift      # User themes from disk (live reload + validation)
 │   ├── RecentDocumentsStore.swift  # Recent documents tracking
